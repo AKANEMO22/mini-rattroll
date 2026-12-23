@@ -21,7 +21,6 @@ import MovieRecommendation from './pages/MovieRecommendation';
 import UserProfile from './pages/UserProfile';
 import DriftMonitoring from './pages/DriftMonitoring';
 import Simulation from './pages/Simulation';
-import Evaluation from './pages/Evaluation';
 
 const Sidebar = () => {
   const navItems = [
@@ -30,7 +29,6 @@ const Sidebar = () => {
     { name: 'Người dùng', path: '/users', icon: Users },
     { name: 'Giám sát Trôi dạt', path: '/drift-monitoring', icon: Activity },
     { name: 'Mô phỏng', path: '/simulation', icon: PlayCircle },
-    { name: 'Đánh giá', path: '/evaluation', icon: BarChart2 },
   ];
 
   return (
@@ -131,7 +129,6 @@ export default function App() {
           <Route path="/users" element={<UserProfile />} />
           <Route path="/drift-monitoring" element={<DriftMonitoring />} />
           <Route path="/simulation" element={<Simulation />} />
-          <Route path="/evaluation" element={<Evaluation />} />
           
           {/* Catch-all for other pages */}
           <Route path="*" element={<PlaceholderPage title="Trang không tồn tại" />} />

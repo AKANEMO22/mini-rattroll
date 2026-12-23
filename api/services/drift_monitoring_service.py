@@ -19,23 +19,25 @@ class DriftMonitoringService:
             
         recent_scores = [e['score'] for e in recent_events]
         
-        # We need at least some recent scores to compare
-        if len(recent_scores) < 20:
-            return {"is_drift": False, "p_value": 1.0, "drift_score": 0.0, "ctr_fluctuation": 0.0, "chart_data": [], "heatmap_data": []}
-            
         # Get baseline scores from standard pipeline module
         baseline_scores = self.baseline_manager.get_expected_distribution(size=max(200, len(recent_scores)))
-            
-        # Perform Drift Detection using standard pipeline module
-        detect_result = self.drift_detector.detect(recent_scores, baseline_scores)
         
-        is_drift = detect_result["is_drift"]
-        p_value = detect_result["p_value"]
-        stat = detect_result["drift_score"]
+        is_drift = False
+        p_value = 1.0
+        stat = 0.0
 
-        if is_drift and self.event_manager:
-            from src.core.events import Event
-            self.event_manager.publish(Event(name="drift_detected", payload={"p_value": p_value, "score": stat}))
+        # We need at least some recent scores to compare
+        if len(recent_scores) >= 20:
+            # Perform Drift Detection using standard pipeline module
+            detect_result = self.drift_detector.detect(recent_scores, baseline_scores)
+            
+            is_drift = detect_result["is_drift"]
+            p_value = detect_result["p_value"]
+            stat = detect_result["drift_score"]
+
+            if is_drift and self.event_manager:
+                from src.core.events import Event
+                self.event_manager.publish(Event(name="drift_detected", payload={"p_value": p_value, "score": stat}))
         
         # ---------------------------------------------------------
         # CALCULATE REAL DISTRIBUTION (For the Chart)
@@ -44,26 +46,33 @@ class DriftMonitoringService:
         bins = np.arange(1.0, 5.5, 0.5) # [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
         
         baseline_hist, _ = np.histogram(baseline_scores, bins=bins)
-        current_hist, _ = np.histogram(recent_scores, bins=bins)
-        
-        # Convert to percentages
         baseline_pct = (baseline_hist / len(baseline_scores) * 100) if len(baseline_scores) > 0 else np.zeros_like(baseline_hist)
-        current_pct = (current_hist / len(recent_scores) * 100) if len(recent_scores) > 0 else np.zeros_like(current_hist)
+        
+        if len(recent_scores) == 0:
+            current_pct = baseline_pct
+            mean_current = float(np.mean(baseline_scores)) if len(baseline_scores) > 0 else 0
+        else:
+            current_hist, _ = np.histogram(recent_scores, bins=bins)
+            current_pct = (current_hist / len(recent_scores) * 100)
+            mean_current = float(np.mean(recent_scores))
+        
+        # Convert to CDF
+        baseline_cdf = np.cumsum(baseline_pct)
+        current_cdf = np.cumsum(current_pct)
         
         chart_data = []
         for i in range(len(bins) - 1):
             rating_label = f"{bins[i]:.1f}"
             chart_data.append({
                 "rating": rating_label,
-                "baseline": round(float(baseline_pct[i]), 1),
-                "current": round(float(current_pct[i]), 1)
+                "baseline": round(float(baseline_cdf[i]), 1),
+                "current": round(float(current_cdf[i]), 1)
             })
             
         # ---------------------------------------------------------
         # CALCULATE REAL CTR FLUCTUATION
         # ---------------------------------------------------------
-        mean_baseline = float(np.mean(baseline_scores)) if baseline_scores else 0
-        mean_current = float(np.mean(recent_scores)) if recent_scores else 0
+        mean_baseline = float(np.mean(baseline_scores)) if len(baseline_scores) > 0 else 0
         
         if mean_baseline > 0:
             ctr_fluctuation = ((mean_current - mean_baseline) / mean_baseline) * 100

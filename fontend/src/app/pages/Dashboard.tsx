@@ -87,7 +87,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard id="STAT-001" title="Trạng thái" value={status?.state || 'Đang tải...'} icon={CheckCircle} status={status?.status === 'OK' ? 'good' : 'warning'} />
-        <StatCard id="STAT-002" title="Chỉ số NDCG" value={metrics?.ndcg || '0.0'} icon={Activity} status="neutral" />
+        <StatCard id="STAT-002" title="Chỉ số RMSE" value={metrics?.rmse || '0.0'} icon={Activity} status="neutral" />
         <StatCard id="STAT-003" title="Trạng thái Trôi dạt" value={detectStatus?.is_drift ? 'PHÁT HIỆN LỖI' : 'Ổn định'} icon={AlertTriangle} status={detectStatus?.is_drift ? 'error' : 'good'} />
         <StatCard id="STAT-004" title="Điểm Trôi dạt" value={detectStatus?.drift_score || '0.0'} icon={Zap} status="neutral" />
       </div>
